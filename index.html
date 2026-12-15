@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Home Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+
+  <style>
+    /* --- Core Styles --- */
+    :root {
+      --bg-light: #e6f4f7; --bg-dark: #111827;
+      --card-light: #f5feff; --card-dark: #1f2933;
+      --text-light: #0f172a; --text-dark: #e5f0ff;
+      --accent: #00c4cc;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+
+      --radius-lg: 24px; --radius-md: 18px;
+      --shadow-light: 12px 12px 24px rgba(0,0,0,0.1), -12px -12px 24px rgba(255,255,255,0.9);
+      --shadow-dark: 12px 12px 24px rgba(0,0,0,0.6), -12px -12px 24px rgba(75,85,99,0.3);
+      --glow-yellow: 0 0 15px #fbbf24, 0 0 30px #fbbf24;
+      --glow-white: 0 0 15px #ffffff, 0 0 30px #ffffff;
+    }
+
+    body { margin: 0; min-height: 100vh; font-family: 'Vazirmatn', sans-serif; background: var(--bg-light); color: var(--text-light); display: flex; justify-content: center; align-items: center; transition: 0.3s; padding: 10px; }
+    body.dark { background: radial-gradient(circle at top left, #1f2933 0, #020617 55%, #000 100%); color: var(--text-dark); }
+    body.ltr { direction: ltr; }
+
+    .app-shell { width: 100%; max-width: 1000px; border-radius: 32px; padding: 20px; background: rgba(255, 255, 255, 0.85); box-shadow: var(--shadow-light); display: flex; flex-direction: column; gap: 16px; backdrop-filter: blur(20px); }
+    body.dark .app-shell { background: rgba(2, 6, 23, 0.85); box-shadow: var(--shadow-dark); }
+
+    .app-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .title-main { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .chip { padding: 2px 8px; border-radius: 999px; font-size: 0.65rem; background: rgba(0, 196, 204, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .toggle-btn { border: none; cursor: pointer; padding: 8px 14px; border-radius: 999px; background: var(--card-light); box-shadow: 2px 2px 5px rgba(0,0,0,0.1); font-weight: bold; color: inherit; }
+    body.dark .toggle-btn { background: var(--card-dark); }
+
+    .card { border-radius: var(--radius-lg); background: var(--card-light); padding: 16px; transition: 0.3s; border: 1px solid rgba(0,0,0,0.05); }
+    body.dark .card { background: var(--card-dark); border: 1px solid rgba(255,255,255,0.05); }
+
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .input-wrapper { flex: 1; min-width: 200px; border-radius: 999px; padding: 4px 14px; display: flex; align-items: center; background: rgba(0,0,0,0.05); }
+    body.dark .input-wrapper { background: rgba(255,255,255,0.05); }
+    .input-wrapper input { border: none; outline: none; background: transparent; flex: 1; color: inherit; padding: 8px; width: 100%; }
+    
+    .send-btn { border: none; cursor: pointer; border-radius: 999px; padding: 10px 20px; font-weight: 600; background: linear-gradient(135deg, #00c4cc, #00e0d1); color: white; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 50px; }
+    .mic-btn { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+    .mic-btn.recording { animation: pulse 1s infinite; background: #ef4444; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+    .connection-status { font-size: 0.75rem; margin-top: 8px; display: flex; align-items: center; gap: 5px; font-weight: bold; }
+    .status-ok { color: #10b981; }
+    .status-err { color: #ef4444; }
+
+    .devices-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; margin-top: 10px; }
+    .device-tile { border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(255,255,255,0.5); border: 1px solid transparent; transition: 0.3s; text-align: center; }
+    body.dark .device-tile { background: rgba(255,255,255,0.03); }
+    .device-icon { font-size: 1.8rem; color: #9ca3af; transition: 0.3s; }
+    .device-tile.on-lamp { background: rgba(251, 191, 36, 0.15) !important; border-color: #fbbf24; }
+    .device-tile.on-lamp .device-icon { color: #fbbf24; text-shadow: var(--glow-yellow); transform: scale(1.1); }
+    .device-tile.on-flash { background: rgba(255, 255, 255, 0.2) !important; border-color: #ffffff; animation: blinkCard 0.5s infinite alternate; }
+    .device-tile.on-flash .device-icon { color: #ffffff; text-shadow: var(--glow-white); }
+    @keyframes blinkCard { 0% { opacity: 0.8; } 100% { opacity: 1; box-shadow: 0 0 15px rgba(255,255,255,0.5); } }
+
+    .vision-layout { display: flex; flex-direction: column; gap: 15px; margin-top: 10px; }
+    
+    /* --- 3-Column Image Grid Layout --- */
+    .images-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    /* Stack vertically on mobile screens */
+    @media (max-width: 768px) { .images-row { grid-template-columns: 1fr; } }
+
+    .image-slot { height: 160px; border-radius: var(--radius-md); background: rgba(0,0,0,0.05); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    body.dark .image-slot { background: rgba(255,255,255,0.05); }
+    canvas, .saved-img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+    
+    .slot-label { 
+        position: absolute; bottom: 0; width: 100%; 
+        background: rgba(0,0,0,0.6); color: white; font-size: 0.7rem; 
+        text-align: center; padding: 4px; z-index: 5; 
+        backdrop-filter: blur(2px);
+    }
+
+    /* Hide placeholder text once an image is loaded */
+    .image-slot.has-image .placeholder-txt { display: none; }
+
+    /* --- Action Buttons --- */
+    .action-btn { 
+        padding: 6px 12px; border: none; border-radius: 8px; cursor: pointer; 
+        color: white; font-size: 0.8rem; margin: 2px; font-weight: bold; transition: 0.3s;
+    }
+    .btn-green { background: var(--accent-green); }
+    .btn-red { background: var(--accent-red); }
+    .btn-blue { background: var(--accent-blue); }
+    .btn-purple { background: var(--accent-purple); }
+
+    #txt-vision, #aiResultText { color: inherit; }
+
+    .cam-overlay { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; z-index: 10; flex-wrap: wrap;}
+    .log-footer { display: flex; justify-content: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.1); flex-wrap: wrap; }
+    body.dark .log-footer { border-top: 1px solid rgba(255,255,255,0.1); }
+    .bot-footer { text-align: center; padding: 10px; border-radius: 16px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); margin-top: 10px; font-size: 0.85rem; }
+    .bot-footer a { color: var(--accent-blue); text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-main">
+        <span id="txt-title">خانه هوشمند</span>
+        <span class="chip">IoT AI</span>
+      </div>
+      <div class="controls-right">
+        <button class="toggle-btn" id="langBtn" onclick="toggleLang()">EN</button>
+        <button class="toggle-btn" id="themeToggle">🌞</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="input-row">
+        <div class="input-wrapper">
+          <span>💬</span>
+          <input id="commandInput" type="text" placeholder="دستور (مثلاً: لامپ را روشن کن)..." />
+        </div>
+        <button class="send-btn mic-btn" id="micBtn" onclick="recordAudio()">🎙️</button>
+        <button class="send-btn" onclick="sendText()">➤</button>
+      </div>
+      <div class="connection-status">
+         <span id="serverIcon">⚪</span>
+         <span id="serverText">در حال اتصال...</span>
+      </div>
+      <div style="font-size: 0.9rem; margin-top: 8px; text-align: center; min-height: 20px; font-weight: bold;" id="statusMsg">...</div>
+    </section>
+
+    <section class="card">
+      <div style="margin-bottom: 5px; font-weight: bold;" id="txt-devices">وضعیت دستگاه‌ها</div>
+      <div class="devices-grid">
+        <div class="device-tile" id="lamp1"><div class="device-icon">💡</div><div id="lbl-kitchen">آشپزخانه</div><small id="lamp1State">--</small></div>
+        <div class="device-tile" id="lamp2"><div class="device-icon">🛋️</div><div id="lbl-hall">پذیرایی</div><small id="lamp2State">--</small></div>
+        <div class="device-tile" id="lamp3"><div class="device-icon">🛏️</div><div id="lbl-room">اتاق خواب</div><small id="lamp3State">--</small></div>
+        <div class="device-tile" id="flashTile"><div class="device-icon">⚡</div><div id="lbl-flash">فلاشر</div><small id="flashTileState">--</small></div>
+      </div>
+    </section>
+
+    <section class="card">
+        <div style="margin-bottom: 15px;">
+            <div style="font-weight: 800; font-size: 1.1rem;" id="txt-vision">کنترل تصویری</div>
+        </div>
+        
+        <div class="vision-layout">
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+              
+                <button class="action-btn btn-purple" id="btn-preview" onclick="takePreviewSnapshot()" style="flex: 1; padding: 12px;">
+                   📷 گرفتن تصویر آزمایشی
+                </button>
+  
+                <button class="action-btn btn-blue" id="btn-analyze-esp" onclick="analyzeESP32()" style="flex: 1; padding: 12px;">
+                    📸 ثبت تصویر و تحلیل هوشمند 
+                </button>
+                
+                <button class="action-btn btn-green" id="btn-upload" onclick="document.getElementById('fileUpload').click()" style="flex: 1; padding: 12px;">
+                     آپلود دستی📂
+                </button>
+                <input type="file" id="fileUpload" style="display: none;" onchange="uploadManualImage(this)">
+            </div>
+  
+          <div class="images-row">
+              <div class="image-slot" id="slot-analysis">
+                  <img src="" id="visionResultImg" class="saved-img" alt="" onerror="this.style.display='none'">
+                  <div class="slot-label" id="lbl-result">نتیجه تحلیل</div>
+                  <div class="placeholder-txt" style="position:absolute; top:40%; color:gray; font-size:0.8rem; z-index:0;">بدون عکس</div>
+              </div>
+              
+              <div class="image-slot" id="slot-preview">
+                  <img src="" id="previewImg" class="saved-img" alt="" onerror="this.style.display='none'">
+                  <div class="slot-label" id="lbl-preview">تصویر آزمایشی</div>
+                  <div class="placeholder-txt" style="position:absolute; top:40%; color:gray; font-size:0.8rem; z-index:0;">بدون عکس</div>
+              </div>
+
+              <div class="image-slot" id="slot-gallery">
+                  <img src="" id="galleryImg" class="saved-img" alt="" onerror="this.style.display='none'">
+                  <div class="slot-label" id="lbl-gallery">آخرین گالری</div>
+                  <div class="placeholder-txt" style="position:absolute; top:40%; color:gray; font-size:0.8rem; z-index:0;">بدون عکس</div>
+              </div>
+          </div>
+  
+          <div id="aiResultText" style="text-align: center; font-weight: bold; min-height: 20px; margin-top:15px; font-size: 1rem;">...</div>
+          
+          <div class="log-footer">
+              <button class="action-btn btn-purple" onclick="downloadLogs()" id="btn-dl">📥 دانلود لاگ</button>
+              <button class="action-btn btn-red" onclick="clearLogs()" id="btn-reset">🗑️ ریست تاریخچه</button>
+          </div>
+        </div>
+      </section>
+    <div class="bot-footer">
+        🤖 <span id="txt-bot">ربات تلگرام:</span> 
+        <a href="https://t.me/iot_smart_house_1404_bot" target="_blank">@iot_smart_house_1404_bot</a>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/api";
+    let currentLang = 'fa';
+    let isUpdating = false;
+
+    const deviceNames = {
+        'lamp_1': { fa: 'آشپزخانه', en: 'Kitchen Lamp' },
+        'lamp_2': { fa: 'پذیرایی', en: 'Living Room Lamp' },
+        'lamp_3': { fa: 'اتاق خواب', en: 'Bedroom Lamp' },
+        'flash':  { fa: 'فلاشر', en: 'Flasher' },
+        'all_lamps': { fa: 'همه لامپ‌ها', en: 'All Lamps' },    
+        'all_devices': { fa: 'کل خانه', en: 'Whole House' },
+        'camera': { fa: 'دوربین', en: 'Camera' },
+        'none':   { fa: 'دستگاهی', en: 'Device' }
+    };
+
+    const t = {
+        fa: {
+            title: "خانه هوشمند", devices: "وضعیت دستگاه‌ها", vision: "کنترل تصویری",
+            kitchen: "آشپزخانه", hall: "پذیرایی", room: "اتاق خواب", flash: "فلاشر",
+            previewBtn: "📷 گرفتن تصویر آزمایشی",
+            analyzeBtn: "📸 ثبت تصویر و تحلیل هوشمند",uploadBtn :"آپلود دستی📂" , analyzing: "⏳ در حال ارتباط...",
+            resTitle: "نتیجه تحلیل", prevTitle: "تصویر آزمایشی", galTitle: "آخرین در گالری",
+            dl: "📥 دانلود لاگ", reset: "🗑️ ریست تاریخچه", bot: "ربات تلگرام:",
+            ph: "دستور (مثلاً: لامپ را روشن کن)...", on: "روشن", off: "خاموش",
+            connected: "متصل به سرور", disconnected: "قطع ارتباط",
+            processing: "⏳ در حال پردازش...", notFound: "❌ دستور نامفهوم / یافت نشد",
+            turnedOn: "روشن شد", turnedOff: "خاموش شد", toggled: "تغییر وضعیت داد", 
+            captured: "عکس گرفت", done: "انجام شد"
+        },
+        en: {
+            title: "Smart Home", devices: "Device Status", vision: "Vision Control",
+            kitchen: "Kitchen", hall: "Living Room", room: "Bedroom", flash: "Flasher",
+            previewBtn: "📷 Take Preview Snapshot",
+            analyzeBtn: "📸 Capture & Analyze",uploadBtn :"Manual Upload📂" ,analyzing: "⏳ Connecting...",
+            resTitle: "Analysis Result", prevTitle: "Preview Shot", galTitle: "Latest in Gallery",
+            dl: "📥 Logs", reset: "🗑️ Reset Logs", bot: "Telegram Bot:",
+            ph: "Command (e.g. Turn on light)...", on: "ON", off: "OFF",
+            connected: "Connected to Server", disconnected: "Disconnected",
+            processing: "⏳ Processing...", notFound: "❌ Command Not Found",
+            turnedOn: "Turned ON", turnedOff: "Turned OFF", toggled: "Switched", 
+            captured: "Captured", done: "Done"
+        }
+    };
+
+    function toggleLang() {
+        currentLang = currentLang === 'fa' ? 'en' : 'fa';
+        document.getElementById('langBtn').innerText = currentLang === 'fa' ? 'EN' : 'FA';
+        document.body.classList.toggle('ltr', currentLang === 'en');
+        document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+        const txt = t[currentLang];
+        
+        const ids = {
+            'txt-title': txt.title, 'txt-devices': txt.devices, 'txt-vision': txt.vision,
+            'lbl-kitchen': txt.kitchen, 'lbl-hall': txt.hall, 'lbl-room': txt.room, 'lbl-flash': txt.flash,
+            'btn-analyze-esp': txt.analyzeBtn, 
+            'btn-preview': txt.previewBtn,
+            'btn-upload' : txt.uploadBtn ,
+            'lbl-result': txt.resTitle, 'lbl-preview': txt.prevTitle, 'lbl-gallery': txt.galTitle, // Third image slot label
+            'btn-dl': txt.dl, 'btn-reset': txt.reset, 'txt-bot': txt.bot
+        };
+        for(let id in ids) { if(document.getElementById(id)) document.getElementById(id).innerText = ids[id]; }
+        document.getElementById('commandInput').placeholder = txt.ph;
+        
+        const srvText = document.getElementById('serverText');
+        if(srvText.classList.contains('status-ok')) srvText.innerText = txt.connected;
+        else if(srvText.classList.contains('status-err')) srvText.innerText = txt.disconnected;
+    }
+
+    const themeToggle = document.getElementById("themeToggle");
+    let isDark = false;
+    themeToggle.addEventListener("click", () => {
+      isDark = !isDark;
+      document.body.classList.toggle("dark", isDark);
+      themeToggle.textContent = isDark ? "🌙" : "🌞";
+    });
+
+    function setStatusMessage(data, isError = false) {
+        const msgEl = document.getElementById("statusMsg");
+        const lang = t[currentLang];
+        if (isError) { msgEl.textContent = "❌ Error"; msgEl.style.color = "var(--accent-red)"; return; }
+        const isSuccess = (data.status === "Executed") || (data.action && data.action !== "none");
+        if (isSuccess) {
+            const devName = (deviceNames[data.device] && deviceNames[data.device][currentLang]) ? deviceNames[data.device][currentLang] : (data.device || "دستگاه");
+            let actionText = "";
+            if (data.action === "on") actionText = lang.turnedOn;
+            else if (data.action === "off") actionText = lang.turnedOff;
+            else if (data.action === "toggle") actionText = lang.toggled;
+            else if (data.action === "capture") actionText = lang.captured;
+            else actionText = lang.done;
+            msgEl.textContent = `✅ ${devName} ${actionText}`;
+            msgEl.style.color = "var(--accent-green)"; 
+        } else {
+            msgEl.textContent = lang.notFound; msgEl.style.color = "var(--accent-red)";
+        }
+    }
+
+    // --- Take Preview Snapshot (updates middle slot only) ---
+    async function takePreviewSnapshot() {
+        const btn = document.getElementById('btn-preview');
+        const img = document.getElementById('previewImg'); // Middle slot
+        
+        btn.disabled = true; btn.style.opacity = "0.7"; btn.innerText = "⏳...";
+        
+        try {
+            const res = await fetch(`${API_URL}/camera/capture_only`);
+            const data = await res.json();
+            
+            if(data.status === "ok") {
+                const baseUrl = API_URL.replace('/api', '');
+                img.src = baseUrl + data.url + "?t=" + new Date().getTime();
+                img.style.display = 'block';
+                document.getElementById('slot-preview').classList.add('has-image');
+            }
+        } catch(e) { console.error("Preview error:", e); alert("خطا در ارتباط با دوربین"); } 
+        finally {
+            btn.disabled = false; btn.style.opacity = "1"; btn.innerText = t[currentLang].previewBtn;
+        }
+    }
+
+    async function analyzeESP32() {
+        const resText = document.getElementById('aiResultText');
+        const imgEl = document.getElementById('visionResultImg'); // First slot
+        const btn = document.getElementById('btn-analyze-esp');
+
+        btn.disabled = true; btn.style.opacity = "0.7";
+        btn.innerText = t[currentLang].analyzing;
+        resText.textContent = t[currentLang].processing;
+        
+        try {
+            const res = await fetch(`${API_URL}/command/vision/esp32`, {method: 'POST'});
+            const data = await res.json();
+            if (data.status === "Error") {
+                resText.textContent = "❌ خطا: " + data.message; resText.style.color = "red";
+            } else {
+                resText.textContent = `✅ ${data.intent} (${data.gesture})`; resText.style.color = "inherit";
+                if(data.saved_image) {
+                     const baseUrl = API_URL.replace('/api', '');
+                     imgEl.src = baseUrl + data.saved_image + "?t=" + new Date().getTime(); 
+                     imgEl.style.display = 'block';
+                     document.getElementById('slot-analysis').classList.add('has-image');
+                }
+                updateData(); // Refresh global status (also updates the gallery slot)
+            }
+        } catch (e) {
+            console.error(e); resText.textContent = "❌ خطای شبکه";
+        } finally {
+            btn.disabled = false; btn.style.opacity = "1";
+            btn.innerText = t[currentLang].analyzeBtn;
+        }
+    }
+
+    async function sendText() {
+        const txt = document.getElementById("commandInput").value;
+        if(!txt) return;
+        document.getElementById("statusMsg").textContent = t[currentLang].processing;
+        try {
+            const res = await fetch(`${API_URL}/command/text`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: txt}) });
+            const data = await res.json();
+            setStatusMessage(data); 
+            document.getElementById("commandInput").value = "";
+            updateData();
+        } catch(e) { setStatusMessage(null, true); }
+    }
+
+    async function recordAudio() {
+        if (!navigator.mediaDevices) return alert("Mic Error");
+        const btn = document.getElementById("micBtn");
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const recorder = new MediaRecorder(stream);
+            const chunks = [];
+            recorder.start();
+            btn.classList.add("recording");
+            recorder.ondataavailable = e => chunks.push(e.data);
+            recorder.onstop = async () => {
+                btn.classList.remove("recording");
+                const blob = new Blob(chunks, {type: 'audio/webm'});
+                const fd = new FormData();
+                fd.append("file", blob, "voice.webm");
+                document.getElementById("statusMsg").textContent = t[currentLang].processing;
+                try {
+                    const res = await fetch(`${API_URL}/command/voice`, {method: 'POST', body: fd});
+                    const data = await res.json();
+                    setStatusMessage(data);
+                    updateData();
+                } catch(e) { setStatusMessage(null, true); }
+                stream.getTracks().forEach(t => t.stop());
+            };
+            setTimeout(() => { if(recorder.state==="recording") recorder.stop(); }, 6000);
+        } catch(e) {}
+    }
+
+    async function updateData() {
+        if (isUpdating) return;
+        isUpdating = true;
+        const lang = t[currentLang];
+        const srvIcon = document.getElementById('serverIcon');
+        const srvText = document.getElementById('serverText');
+
+        try {
+            const res = await fetch(`${API_URL}/devices/status`);
+            if (!res.ok) throw new Error("Connection failed");
+            const s = await res.json();
+            
+            if (srvText.className !== "status-ok") {
+                srvIcon.innerText = "🟢"; srvText.innerText = lang.connected; srvText.className = "status-ok";
+            }
+            
+            const set = (id, on, type) => {
+                const el = document.getElementById(id); const txt = document.getElementById(id + "State");
+                if (el && txt) {
+                    el.classList.remove("on-lamp", "on-flash");
+                    if (on) {
+                        if(type==='lamp') { el.classList.add("on-lamp"); txt.innerText = lang.on; }
+                        else { el.classList.add("on-flash"); txt.innerText = lang.on; }
+                    } else { txt.innerText = lang.off; }
+                }
+            };
+            set("lamp1", s.lamp_1, 'lamp'); set("lamp2", s.lamp_2, 'lamp');
+            set("lamp3", s.lamp_3, 'lamp'); set("flashTile", s.flash, 'flash');
+
+            // --- Update Third Slot (Gallery) ---
+            try {
+                const imgRes = await fetch(`${API_URL}/camera/latest`);
+                if(imgRes.ok) {
+                    const imgData = await imgRes.json();
+                    const galleryImg = document.getElementById('galleryImg'); // Third slot
+                    
+                    if(imgData.url) {
+                        const fullUrl = API_URL.replace('/api', '') + imgData.url;
+                        if(!galleryImg.src.includes(imgData.url)) {
+                            galleryImg.src = fullUrl;
+                            galleryImg.style.display = 'block';
+                            document.getElementById('slot-gallery').classList.add('has-image');
+                        }
+                    }
+                }
+            } catch(imgErr) {}
+
+        } catch(e) {
+            srvIcon.innerText = "🔴"; srvText.innerText = lang.disconnected; srvText.className = "status-err";
+        } finally { isUpdating = false; }
+    }
+
+    function downloadLogs() { window.open(`${API_URL}/export/logs`, '_blank'); }
+    async function clearLogs() { if(confirm("Clear?")) await fetch(`${API_URL}/history/clear`, {method:'DELETE'}); }
+
+    setInterval(updateData, 3000);
+    updateData();
+
+    // --- Manual Image Upload (ESP32 Simulator) ---
+    async function uploadManualImage(input) {
+        if (!input.files || !input.files[0]) return;
+        
+        const file = input.files[0];
+        const formData = new FormData();
+        formData.append("file", file);
+        
+        const resText = document.getElementById('aiResultText');
+        const imgEl = document.getElementById('visionResultImg');
+        
+        resText.textContent = "⏳ در حال آپلود و تحلیل دستی...";
+        
+        try {
+            // Send image to the vision analysis endpoint
+            const res = await fetch(`${API_URL}/command/image`, {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await res.json();
+            
+            if (data.status === "Error") {
+                resText.textContent = "❌ خطا: " + data.message;
+            } else {
+                // Display result identically to an ESP32 capture
+                resText.textContent = `✅ دستی: ${data.intent} (${data.gesture})`;
+                
+                if(data.saved_image) {
+                     const baseUrl = API_URL.replace('/api', '');
+                     imgEl.src = baseUrl + data.saved_image + "?t=" + new Date().getTime(); 
+                     imgEl.style.display = 'block';
+                     document.getElementById('slot-analysis').classList.add('has-image');
+                }
+                updateData(); // Refresh device states
+            }
+        } catch (e) {
+            console.error(e);
+            resText.textContent = "❌ خطای ارتباط";
+        }
+        // Reset input value so the same file can be re-selected
+        input.value = '';
+    }
+  </script>
+</body>
+</html>
