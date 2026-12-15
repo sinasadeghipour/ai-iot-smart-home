@@ -16,15 +16,21 @@ A multimodal **AI + IoT Smart Home** platform built for the **Fundamentals of Io
 
 ## Live Demo & Screenshots
 
-| Dark-Mode Web Dashboard (EN / FA) | Real-Time Sync: Web Dashboard ↔ Telegram Bot |
+### Web Dashboard & Hand-Gesture Vision Control
+
+| Dark-Mode Web Dashboard (EN / FA) | Hand-Gesture Vision (`Open Palm` → `master_off`) |
 | :---: | :---: |
-| ![Web Dashboard](assets/dashboard.png) | ![Telegram Bot Sync](assets/telegram-sync.png) |
+| ![Web Dashboard](assets/dashboard.png) | ![Gesture Recognition Demo](assets/gesture-demo.png) |
 
-| Hand-Gesture Vision Control (`Open Palm` → `master_off`) |
-| :---: |
-| ![Gesture Recognition Demo](assets/gesture-demo.png) |
+### Real-Time Sync: Web Dashboard ↔ Bilingual Telegram Bot
 
----
+| Persian Bot Menu (`/start`) | English Language Switch |
+| :---: | :---: |
+| ![Telegram Persian Menu](assets/telegram-sync/1.png) | ![Telegram English Menu](assets/telegram-sync/3.png) |
+
+| Live Appliance Control Sync (Lamps ON) | Gallery Photo Sync |
+| :---: | :---: |
+| ![Live Control Sync](assets/telegram-sync/2.png) | ![Gallery Photo Sync](assets/telegram-sync/4.png) |
 
 ## System Architecture
 
@@ -136,7 +142,7 @@ The **ESP32-CAM** acts as a lightweight HTTP/REST **Edge Node**, while the **Fas
 │       ├── llm_engine.py         # Groq Llama 3.3 bilingual NLP command parser
 │       ├── vision_engine.py      # Qwen2.5-VL-7B hand-gesture recognition service
 │       └── voice_engine.py       # Groq Whisper Large v3 speech-to-text service
-├── assets/                       # Demo screenshots for documentation
+├── assets/                       # Demo screenshots (dashboard, gesture vision & telegram-sync/)
 ├── main.py                       # FastAPI entry point, static mounts & startup state recovery
 ├── bot.py                        # Bilingual Telegram bot interface
 ├── index.html                    # Responsive bilingual web dashboard (HTML5/CSS3/Vanilla JS)
