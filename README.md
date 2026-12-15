@@ -197,6 +197,6 @@ python bot.py
 
 ---
 
-## Course & Team
+## Academic Context
 
-Developed as the final project for **Fundamentals of IoT** at the **University of Isfahan** under the supervision of **Dr. Bahlouli**.
+Developed as the final project for **Fundamentals of IoT** at the **University of Isfahan** (supervised by **Dr. Bahlouli**).
