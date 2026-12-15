@@ -85,7 +85,7 @@ TRANS = {
         "error": "❌ Error",
         "photo_cap": "📸 Latest Gallery Photo",
         "no_photo": "❌ No photo available",
-        "about_txt": "🤖 IoT + AI Project\n Our Team :\n @NotMoreSina\n @Pouyan_ja\n @AmirAli_gret  ",
+        "about_txt": "🤖 IoT + AI Project\n Our Team :\n @NotMoreSina ",
         "all_on_done": "✅ All lamps turned ON.",
         "all_off_done": "✅ All devices turned OFF.",
         "ai_result": "🎯 Intent: {intent}\n✋ Gesture: {gesture}\n\n✅ Result: **{device} {status}**",
